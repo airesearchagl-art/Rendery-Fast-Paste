@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Rendery Fast Paste",
+  "version": "1.0.0",
+  "description": "RenderyのホワイトボードでクリップボードのAI画像を直接ペーストしてアップロードを高速化する拡張機能。",
+  "host_permissions": ["https://*.rendery.app/*", "https://*.miro.com/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://*.rendery.app/*", "https://*.miro.com/*"],
+      "js": ["content.js"],
+      "all_frames": true,
+      "match_about_blank": true,
+      "run_at": "document_end"
+    }
+  ]
+}

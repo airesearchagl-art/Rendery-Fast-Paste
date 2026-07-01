@@ -27,9 +27,13 @@ Rendery のホワイトボード画面（Miro Live Embed のフレーム内で�
 - React 等で描画される UI では、ページ読み込み直後に
   `input[type="file"]` が存在しないことがある。
 - そのため貼り付け発生時に以下の優先順位でターゲットを決定する。
-  1. 既存の `input[type="file"]`（複数ある場合は貼り付け位置に一番近いものを優先）
-  2. 見つからない場合は、`document.body` に非表示の `input[type="file"]` を
-     動的生成し、`DataTransfer` 経由でファイルをセットしたうえで `change`
+  1. `document.querySelectorAll('input[type="file"]')` で取得できる要素のうち、
+     `display: none` 等で非表示になっていない最初の要素（見つからなければ
+     取得できた要素の先頭）。複数存在する場合の「貼り付け位置に一番近いもの」
+     といった位置判定は行わない。
+  2. 既存の `input[type="file"]` が1つも見つからない場合は、
+     `document.body` に非表示の `input[type="file"]` を動的生成し、
+     `DataTransfer` 経由でファイルをセットしたうえで `change`
      イベントを `bubbles: true` で発火させる。
 - `change` イベントは React の合成イベントシステムにも拾われるよう、
   ネイティブの `HTMLInputElement.prototype` の `value` setter を経由せず
@@ -60,8 +64,10 @@ Rendery-Fast-Paste/
 ## 4. manifest.json の要点
 
 - `manifest_version: 3`
-- `permissions: ["clipboardRead"]`
 - `host_permissions` に `https://*.rendery.app/*`, `https://*.miro.com/*` を指定
+- 実装は `paste` イベントの `event.clipboardData` のみを使用し、
+  `navigator.clipboard.read()` は使用しないため `clipboardRead` 権限は
+  付与しない
 - `content_scripts` で `matches` に上記2ドメインを指定し、
   `all_frames: true`, `match_about_blank: true`, `run_at: "document_end"` を設定
 
@@ -77,4 +83,22 @@ Rendery-Fast-Paste/
 
 ## 6. 検証方針（今回のセッションでは自動テストは行わずコードレビューで完結）
 
-- 手動確認手順は README 等に別途まとめず、今回はコードの完全性を優先する。
+- 構文チェック（`node -c content.js`、JSONの妥当性確認）は実施済み。
+- ブラウザへの実機インストールおよび Rendery/Miro 上での動作確認は、
+  本セッションでは未実施。手動確認手順は README.md に記載する。
+
+## 7. 未確認事項（実機未検証）
+
+以下は現時点でコードレビューのみで実機検証を行っていない項目。
+実際に Chrome へ拡張機能を読み込み、Rendery のホワイトボード画面で
+検証する必要がある。
+
+- Miro の iframe 内に Content Script が実際に注入されるか
+  （`all_frames: true` / `match_about_blank: true` が意図通り機能するか）
+- Miro/Rendery のフレーム内で `paste` イベントを実際に捕捉できるか
+  （キャプチャフェーズでの登録が他のイベントリスナーと競合しないか）
+- Miro/Rendery 側が用意している既存の `input[type="file"]` を
+  取得できるか（React 等の内部実装により取得できない可能性がある）
+- `change` イベントを発火させた際に、実際にアップロード処理が
+  開始されるか（アプリ側が `change` イベントのみを監視しているとは
+  限らないため）
